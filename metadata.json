@@ -1,0 +1,8 @@
+{
+  "name": "Chấm Công Nhân Viên",
+  "description": "Ứng dụng quản lý nhân viên, chấm công hằng ngày, tăng ca và tính lương tự động theo tháng.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

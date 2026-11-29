@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Chấm Công Nhân Viên</string>
+    <string name="auth_title">Quản Lý Chấm Công &amp; Tính Lương</string>
+    <string name="auth_subtitle">Theo dõi ngày công, tăng ca, phụ cấp và xuất phiếu lương nhân viên chính xác trên đám mây.</string>
+    <string name="auth_sign_in_google">Đăng nhập với Google</string>
+    <string name="auth_signing_in">Đang đăng nhập…</string>
+    <string name="nav_attendance">Chấm công</string>
+    <string name="nav_employees">Nhân viên</string>
+    <string name="nav_payroll">Bảng lương</string>
+    <string name="nav_settings">Cài đặt</string>
+    <string name="action_add_employee">Thêm nhân viên</string>
+    <string name="action_mark_all_present">Chấm đủ công tất cả</string>
+    <string name="action_share_payslip">Chia sẻ phiếu lương</string>
+    <string name="action_sign_out">Đăng xuất</string>
+    <string name="action_save">Lưu thay đổi</string>
+    <string name="action_cancel">Hủy</string>
+    <string name="action_delete">Xóa</string>
+</resources>

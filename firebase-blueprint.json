@@ -1,0 +1,317 @@
+{
+  "entities": {
+    "PayrollSettings": {
+      "title": "PayrollSettings",
+      "description": "Workspace-wide default attendance and payroll calculation parameters for the authenticated manager.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID matching the parent user document."
+        },
+        "companyName": {
+          "type": "string",
+          "description": "Company, shop, or team display name (max 100 chars)."
+        },
+        "standardWorkDays": {
+          "type": "integer",
+          "description": "Default standard working days per month (1-31, e.g. 26)."
+        },
+        "standardHoursPerDay": {
+          "type": "number",
+          "description": "Default standard working hours per day (1.0-24.0, e.g. 8.0)."
+        },
+        "defaultShiftStart": {
+          "type": "string",
+          "description": "Default shift start time in HH:mm format (e.g. 08:00)."
+        },
+        "defaultShiftEnd": {
+          "type": "string",
+          "description": "Default shift end time in HH:mm format (e.g. 17:00)."
+        },
+        "defaultOvertimeRate": {
+          "type": "number",
+          "description": "Default overtime multiplier (1.0-5.0, e.g. 1.5)."
+        },
+        "defaultInsurancePercent": {
+          "type": "number",
+          "description": "Default social/health insurance deduction percentage (0.0-50.0, e.g. 10.5)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "companyName",
+        "standardWorkDays",
+        "standardHoursPerDay",
+        "defaultShiftStart",
+        "defaultShiftEnd",
+        "defaultOvertimeRate",
+        "defaultInsurancePercent",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "Employee profile and salary configuration owned by the authenticated manager.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "employeeCode": {
+          "type": "string",
+          "description": "Short employee identifier code (e.g. NV001)."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Employee full name (1-100 chars)."
+        },
+        "department": {
+          "type": "string",
+          "description": "Department name (1-60 chars)."
+        },
+        "position": {
+          "type": "string",
+          "description": "Job title or role (1-60 chars)."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional phone number (max 20 chars)."
+        },
+        "salaryType": {
+          "type": "string",
+          "enum": ["MONTHLY", "DAILY", "HOURLY"],
+          "description": "Salary calculation basis."
+        },
+        "baseSalary": {
+          "type": "number",
+          "description": "Base salary in VND according to salaryType."
+        },
+        "monthlyAllowance": {
+          "type": "number",
+          "description": "Fixed monthly allowance in VND (lunch, travel, phone)."
+        },
+        "overtimeMultiplier": {
+          "type": "number",
+          "description": "Overtime rate multiplier (1.0-5.0)."
+        },
+        "standardWorkDays": {
+          "type": "integer",
+          "description": "Standard work days per month for this employee (1-31)."
+        },
+        "insurancePercent": {
+          "type": "number",
+          "description": "Employee insurance deduction percentage (0.0-50.0)."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the employee is currently active."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "employeeCode",
+        "fullName",
+        "department",
+        "position",
+        "salaryType",
+        "baseSalary",
+        "monthlyAllowance",
+        "overtimeMultiplier",
+        "standardWorkDays",
+        "insurancePercent",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Daily attendance log for a single employee on a specific YYYY-MM-DD date.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "employeeId": {
+          "type": "string",
+          "description": "Document ID of the employee in the employees subcollection."
+        },
+        "date": {
+          "type": "string",
+          "description": "ISO date YYYY-MM-DD."
+        },
+        "monthKey": {
+          "type": "string",
+          "description": "Month grouping key YYYY-MM."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PRESENT", "HALF_DAY", "LATE", "PAID_LEAVE", "UNPAID_LEAVE", "ABSENT"],
+          "description": "Daily attendance status."
+        },
+        "checkInTime": {
+          "type": "string",
+          "description": "Optional check-in time in HH:mm format."
+        },
+        "checkOutTime": {
+          "type": "string",
+          "description": "Optional check-out time in HH:mm format."
+        },
+        "workUnits": {
+          "type": "number",
+          "description": "Credited work-day units (0.0 to 2.0, e.g. 1.0 full day, 0.5 half day)."
+        },
+        "workedHours": {
+          "type": "number",
+          "description": "Regular worked hours for hourly payroll calculation (0.0 to 24.0)."
+        },
+        "overtimeHours": {
+          "type": "number",
+          "description": "Overtime hours logged on this day (0.0 to 16.0)."
+        },
+        "dailyBonus": {
+          "type": "number",
+          "description": "Optional daily bonus or allowance in VND."
+        },
+        "dailyPenalty": {
+          "type": "number",
+          "description": "Optional daily late/violation penalty in VND."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional note for this attendance entry (max 250 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "employeeId",
+        "date",
+        "monthKey",
+        "status",
+        "workUnits",
+        "workedHours",
+        "overtimeHours",
+        "dailyBonus",
+        "dailyPenalty",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PayrollRecord": {
+      "title": "PayrollRecord",
+      "description": "Monthly payroll adjustments and payout status for a specific employee and YYYY-MM month.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "employeeId": {
+          "type": "string",
+          "description": "Document ID of the employee in the employees subcollection."
+        },
+        "monthKey": {
+          "type": "string",
+          "description": "Payroll month key YYYY-MM."
+        },
+        "bonusAmount": {
+          "type": "number",
+          "description": "Extra monthly bonus in VND."
+        },
+        "deductionAmount": {
+          "type": "number",
+          "description": "Extra monthly deduction or penalty in VND."
+        },
+        "advanceAmount": {
+          "type": "number",
+          "description": "Salary advance already paid in VND."
+        },
+        "paid": {
+          "type": "boolean",
+          "description": "Whether this month's payslip has been paid out."
+        },
+        "paidDate": {
+          "type": "string",
+          "description": "Optional ISO date YYYY-MM-DD when salary was marked paid."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional payroll slip note (max 300 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "employeeId",
+        "monthKey",
+        "bonusAmount",
+        "deductionAmount",
+        "advanceAmount",
+        "paid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PayrollSettings" },
+      "description": "User-scoped payroll settings (document ID 'payroll')."
+    },
+    "/users/{userId}/employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/Employee" },
+      "description": "User-scoped employee directory and salary terms."
+    },
+    "/users/{userId}/attendance/{recordId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "User-scoped daily attendance logs keyed by employeeId_YYYY-MM-DD."
+    },
+    "/users/{userId}/payrollRecords/{payrollId}": {
+      "schema": { "$ref": "#/entities/PayrollRecord" },
+      "description": "User-scoped monthly payroll adjustments and payout status keyed by employeeId_YYYY-MM."
+    }
+  }
+}

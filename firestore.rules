@@ -1,0 +1,265 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidPayrollSettings(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.companyName is string && data.companyName.size() <= 100 &&
+             data.standardWorkDays is int && data.standardWorkDays >= 1 && data.standardWorkDays <= 31 &&
+             data.standardHoursPerDay is number && data.standardHoursPerDay >= 1 && data.standardHoursPerDay <= 24 &&
+             data.defaultShiftStart is string && data.defaultShiftStart.size() >= 4 && data.defaultShiftStart.size() <= 10 &&
+             data.defaultShiftEnd is string && data.defaultShiftEnd.size() >= 4 && data.defaultShiftEnd.size() <= 10 &&
+             data.defaultOvertimeRate is number && data.defaultOvertimeRate >= 1 && data.defaultOvertimeRate <= 5 &&
+             data.defaultInsurancePercent is number && data.defaultInsurancePercent >= 0 && data.defaultInsurancePercent <= 50 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidEmployee(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.employeeCode is string && data.employeeCode.size() >= 1 && data.employeeCode.size() <= 20 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+             data.department is string && data.department.size() >= 1 && data.department.size() <= 60 &&
+             data.position is string && data.position.size() >= 1 && data.position.size() <= 60 &&
+             isOptionalString(data, 'phone', 20) &&
+             data.salaryType is string && data.salaryType in ['MONTHLY', 'DAILY', 'HOURLY'] &&
+             data.baseSalary is number && data.baseSalary >= 0 && data.baseSalary <= 10000000000 &&
+             data.monthlyAllowance is number && data.monthlyAllowance >= 0 && data.monthlyAllowance <= 1000000000 &&
+             data.overtimeMultiplier is number && data.overtimeMultiplier >= 1 && data.overtimeMultiplier <= 5 &&
+             data.standardWorkDays is int && data.standardWorkDays >= 1 && data.standardWorkDays <= 31 &&
+             data.insurancePercent is number && data.insurancePercent >= 0 && data.insurancePercent <= 50 &&
+             data.active is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAttendance(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             isValidId(data.employeeId) &&
+             data.date is string && data.date.size() == 10 && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+             data.monthKey is string && data.monthKey.size() == 7 && data.monthKey.matches('^[0-9]{4}-[0-9]{2}$') &&
+             data.status is string && data.status in ['PRESENT', 'HALF_DAY', 'LATE', 'PAID_LEAVE', 'UNPAID_LEAVE', 'ABSENT'] &&
+             isOptionalString(data, 'checkInTime', 10) &&
+             isOptionalString(data, 'checkOutTime', 10) &&
+             data.workUnits is number && data.workUnits >= 0 && data.workUnits <= 2 &&
+             data.workedHours is number && data.workedHours >= 0 && data.workedHours <= 24 &&
+             data.overtimeHours is number && data.overtimeHours >= 0 && data.overtimeHours <= 16 &&
+             data.dailyBonus is number && data.dailyBonus >= 0 && data.dailyBonus <= 100000000 &&
+             data.dailyPenalty is number && data.dailyPenalty >= 0 && data.dailyPenalty <= 100000000 &&
+             isOptionalString(data, 'note', 250) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPayrollRecord(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             isValidId(data.employeeId) &&
+             data.monthKey is string && data.monthKey.size() == 7 && data.monthKey.matches('^[0-9]{4}-[0-9]{2}$') &&
+             data.bonusAmount is number && data.bonusAmount >= 0 && data.bonusAmount <= 1000000000 &&
+             data.deductionAmount is number && data.deductionAmount >= 0 && data.deductionAmount <= 1000000000 &&
+             data.advanceAmount is number && data.advanceAmount >= 0 && data.advanceAmount <= 1000000000 &&
+             data.paid is bool &&
+             isOptionalString(data, 'paidDate', 20) &&
+             isOptionalString(data, 'note', 300) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 4. User-Scoped Collections
+    match /users/{userId} {
+      // Settings Subcollection
+      match /settings/{settingId} {
+        allow get: if isOwner(userId) && isValidId(settingId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(settingId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'companyName', 'standardWorkDays', 'standardHoursPerDay',
+                           'defaultShiftStart', 'defaultShiftEnd', 'defaultOvertimeRate',
+                           'defaultInsurancePercent', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'companyName', 'standardWorkDays', 'standardHoursPerDay',
+                           'defaultShiftStart', 'defaultShiftEnd', 'defaultOvertimeRate',
+                           'defaultInsurancePercent', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidPayrollSettings(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(settingId) &&
+                         isValidPayrollSettings(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'companyName', 'standardWorkDays', 'standardHoursPerDay',
+                           'defaultShiftStart', 'defaultShiftEnd', 'defaultOvertimeRate',
+                           'defaultInsurancePercent', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(settingId);
+      }
+
+      // Employees Subcollection
+      match /employees/{employeeId} {
+        allow get: if isOwner(userId) && isValidId(employeeId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(employeeId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'employeeCode', 'fullName', 'department', 'position',
+                           'salaryType', 'baseSalary', 'monthlyAllowance', 'overtimeMultiplier',
+                           'standardWorkDays', 'insurancePercent', 'active', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'employeeCode', 'fullName', 'department', 'position',
+                           'phone', 'salaryType', 'baseSalary', 'monthlyAllowance', 'overtimeMultiplier',
+                           'standardWorkDays', 'insurancePercent', 'active', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidEmployee(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(employeeId) &&
+                         isValidEmployee(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action: Edit employee details & salary config
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'employeeCode', 'fullName', 'department', 'position', 'phone',
+                             'salaryType', 'baseSalary', 'monthlyAllowance', 'overtimeMultiplier',
+                             'standardWorkDays', 'insurancePercent', 'active', 'updatedAt'
+                           ]) ||
+                           // Action: Toggle active status
+                           incoming().diff(existing()).affectedKeys().hasOnly(['active', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(employeeId);
+      }
+
+      // Attendance Subcollection
+      match /attendance/{recordId} {
+        allow get: if isOwner(userId) && isValidId(recordId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(recordId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'employeeId', 'date', 'monthKey', 'status',
+                           'workUnits', 'workedHours', 'overtimeHours',
+                           'dailyBonus', 'dailyPenalty', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'employeeId', 'date', 'monthKey', 'status',
+                           'checkInTime', 'checkOutTime', 'workUnits', 'workedHours',
+                           'overtimeHours', 'dailyBonus', 'dailyPenalty', 'note',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidAttendance(incoming()) &&
+                         exists(/databases/$(database)/documents/users/$(userId)/employees/$(incoming().employeeId));
+
+        allow update: if isOwner(userId) &&
+                         isValidId(recordId) &&
+                         isValidAttendance(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().employeeId == existing().employeeId &&
+                         incoming().date == existing().date &&
+                         incoming().monthKey == existing().monthKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action: Check-in / Check-out / Full attendance update
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'checkInTime', 'checkOutTime', 'workUnits', 'workedHours',
+                             'overtimeHours', 'dailyBonus', 'dailyPenalty', 'note', 'updatedAt'
+                           ]) ||
+                           // Action: Quick check-out time update
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'checkOutTime', 'workedHours', 'overtimeHours', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(recordId);
+      }
+
+      // Payroll Records Subcollection
+      match /payrollRecords/{payrollId} {
+        allow get: if isOwner(userId) && isValidId(payrollId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(payrollId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'employeeId', 'monthKey', 'bonusAmount',
+                           'deductionAmount', 'advanceAmount', 'paid', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'employeeId', 'monthKey', 'bonusAmount',
+                           'deductionAmount', 'advanceAmount', 'paid', 'paidDate', 'note',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidPayrollRecord(incoming()) &&
+                         exists(/databases/$(database)/documents/users/$(userId)/employees/$(incoming().employeeId));
+
+        allow update: if isOwner(userId) &&
+                         isValidId(payrollId) &&
+                         isValidPayrollRecord(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().employeeId == existing().employeeId &&
+                         incoming().monthKey == existing().monthKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action: Update monthly adjustments
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'bonusAmount', 'deductionAmount', 'advanceAmount', 'note', 'updatedAt'
+                           ]) ||
+                           // Action: Mark payroll paid / unpaid
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'paid', 'paidDate', 'updatedAt'
+                           ]) ||
+                           // Action: Combined adjustment & payout status save
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'bonusAmount', 'deductionAmount', 'advanceAmount', 'paid', 'paidDate', 'note', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(payrollId);
+      }
+    }
+  }
+}
